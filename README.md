@@ -1,4 +1,4 @@
-# Endoscope
+# NookCam
 
 Live view and pictures from a "Geek szitman supercamera" USB endoscope (Kinpthy, USB ID 2ce3:3828, firmware 1.11) on Mac and iPhone.
 

@@ -3,18 +3,25 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var camera: CameraModel
     @EnvironmentObject private var library: PhotoLibrary
+    @Binding var showingHelp: Bool
     @State private var showingPhotos = false
     @State private var flash = false
 
     var body: some View {
         VStack(spacing: 0) {
             LiveView(flash: flash)
+                .overlay(alignment: .topLeading) {
+                    Button { showingHelp = true } label: { Image(systemName: "questionmark.circle").font(.title2).padding(10) }
+                        .buttonStyle(.plain).foregroundStyle(.white).shadow(radius: 3)
+                        .accessibilityLabel("Help").help("Help")
+                }
             controls
         }
         .background(.black)
         .preferredColorScheme(.dark)
         .onChange(of: camera.buttonPresses) { takePicture() }
         .sheet(isPresented: $showingPhotos) { PhotosView() }
+        .sheet(isPresented: $showingHelp) { HelpView() }
         .alert("Something went wrong", isPresented: Binding(get: { library.errorMessage != nil },
                                                           set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
