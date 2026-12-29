@@ -15,6 +15,7 @@ final class CameraModel: ObservableObject {
     private let decoder = Decoder()
     private var running = false
     private var frameTimes: [Date] = []
+    private var speedLogTime: Date?
 
     init() {
         #if DEBUG
@@ -33,6 +34,9 @@ final class CameraModel: ObservableObject {
         _ = demo
         self.connection = connection
 
+        #if DEBUG
+        setvbuf(stdout, nil, _IONBF, 0) // Log lines reach the Mac's console right away.
+        #endif
         connection.onState = { [weak self] state in Task { @MainActor in self?.apply(state) } }
         connection.onLog = { [weak self] line in Task { @MainActor in self?.append(line) } }
         decoder.onImage = { [weak self] image in Task { @MainActor in self?.show(image) } }
@@ -69,10 +73,15 @@ final class CameraModel: ObservableObject {
 
     private func show(_ image: CGImage) {
         guard running, state == .streaming else { return }
+        if self.image == nil { append("First picture, \(image.width) x \(image.height)"); speedLogTime = Date().addingTimeInterval(5) }
         self.image = image
         let now = Date()
         frameTimes = frameTimes.filter { now.timeIntervalSince($0) < 2 } + [now]
         if frameTimes.count > 1 { framesPerSecond = Double(frameTimes.count - 1) / now.timeIntervalSince(frameTimes[0]) }
+        if let time = speedLogTime, now > time {
+            append(String(format: "%.1f pictures per second", framesPerSecond))
+            speedLogTime = nil
+        }
     }
 
     private func append(_ line: String) {

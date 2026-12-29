@@ -17,7 +17,10 @@ struct EndoscopeApp: App {
         .defaultSize(width: 860, height: 740)
         #else
         WindowGroup {
-            content.onChange(of: scenePhase) { _, phase in
+            content
+                // Otherwise the phone locks while you're looking at the live view.
+                .onChange(of: camera.state) { _, state in UIApplication.shared.isIdleTimerDisabled = state == .streaming }
+                .onChange(of: scenePhase) { _, phase in
                 if phase == .active { camera.start() } else if phase == .background { camera.stop() }
             }
         }

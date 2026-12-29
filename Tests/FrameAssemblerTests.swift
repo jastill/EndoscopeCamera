@@ -53,6 +53,13 @@ final class FrameAssemblerTests: XCTestCase {
         XCTAssertEqual(r.dropped, 1)
     }
 
+    func testShortFrameIsDroppedWhenButtonByteChanges() {
+        var pressed = raw(3)
+        pressed[7] = 2
+        XCTAssertEqual(feed(raw(1) + raw(2).dropLast(5120) + pressed, chunk: 16384).frames.first, expected(1))
+        XCTAssertEqual(feed(raw(2).dropLast(5120) + pressed, chunk: 16384).frames, [expected(3)])
+    }
+
     func testJPEGPacketsAreJoinedByFrameID() {
         func packet(_ id: UInt8, _ body: [UInt8]) -> Data {
             Data([0xAA, 0xBB, 7, UInt8(body.count + 7), 0, id, 0, 0, 0, 0, 0, 0] + body)

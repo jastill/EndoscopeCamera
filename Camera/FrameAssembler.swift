@@ -56,8 +56,9 @@ struct FrameAssembler {
         guard buffer.count >= total else { return nil }
         let start = buffer.startIndex
         let payload = buffer[(start + Self.rawHeaderLength)..<(start + total)]
-        // The 8-byte header start inside the pixels means bytes were lost and the next frame began early.
-        if let early = payload.range(of: buffer.prefix(8)) {
+        // The header start inside the pixels means bytes were lost and the next frame began early.
+        // Only 7 bytes are compared because byte 7 changes with the camera's button.
+        if let early = payload.range(of: buffer.prefix(7)) {
             droppedFrames += 1
             drop(early.lowerBound - start)
             return (nil, ())
