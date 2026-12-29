@@ -23,7 +23,9 @@ Interface 1, alternate setting 1, bulk in `0x82`. Control requests, all with wVa
 | Start | `0x20` | 1 | 64 zero bytes |
 | Stop | `0x20` | 2 | none |
 
-Each frame is a 511-byte header (`dd cc 01`, then the payload length as u32 LE) followed by full-range YUYV pixels, 640x480.
+Each frame is a 511-byte header (`dd cc 01`, then the payload length as u32 LE) followed by full-range YUYV pixels, 640x480. Header byte 7 is `0x02` when the button on the cable is pressed, which takes a picture.
+
+The advertised "1920P" isn't a camera mode. The camera reports one size, 640x480, and no command to change it is known. The vendor app [enlarges photos when saving](https://github.com/technicallyvu/usb-scope/blob/HEAD/docs/image-quality.md). This app saves what the camera sends.
 
 ## Protocol over External Accessory (iPhone)
 

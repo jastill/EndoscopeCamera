@@ -60,6 +60,16 @@ final class FrameAssemblerTests: XCTestCase {
         XCTAssertEqual(feed(raw(2).dropLast(5120) + pressed, chunk: 16384).frames, [expected(3)])
     }
 
+    func testButtonPressIsCountedOnce() {
+        var pressed = raw(2)
+        pressed[7] = 2
+        var assembler = FrameAssembler()
+        XCTAssertEqual(assembler.append(raw(1) + pressed + pressed + raw(3)).count, 4)
+        XCTAssertEqual(assembler.buttonPresses, 1)
+        _ = assembler.append(pressed)
+        XCTAssertEqual(assembler.buttonPresses, 2)
+    }
+
     func testJPEGPacketsAreJoinedByFrameID() {
         func packet(_ id: UInt8, _ body: [UInt8]) -> Data {
             Data([0xAA, 0xBB, 7, UInt8(body.count + 7), 0, id, 0, 0, 0, 0, 0, 0] + body)

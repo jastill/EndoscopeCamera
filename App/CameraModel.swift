@@ -7,6 +7,8 @@ final class CameraModel: ObservableObject {
     @Published private(set) var image: CGImage?
     @Published private(set) var framesPerSecond = 0.0
     @Published private(set) var log: [String] = []
+    /// Goes up when the button on the camera's cable is pressed.
+    @Published private(set) var buttonPresses = 0
 
     @AppStorage("quarterTurns") var quarterTurns = 0
     @AppStorage("mirrored") var mirrored = false
@@ -16,6 +18,7 @@ final class CameraModel: ObservableObject {
     private var running = false
     private var frameTimes: [Date] = []
     private var speedLogTime: Date?
+    private var lastButtonPress = Date.distantPast
 
     init() {
         #if DEBUG
@@ -40,6 +43,7 @@ final class CameraModel: ObservableObject {
         connection.onState = { [weak self] state in Task { @MainActor in self?.apply(state) } }
         connection.onLog = { [weak self] line in Task { @MainActor in self?.append(line) } }
         decoder.onImage = { [weak self] image in Task { @MainActor in self?.show(image) } }
+        decoder.onButton = { [weak self] in Task { @MainActor in self?.buttonPressed() } }
         connection.onData = { [decoder] data in decoder.append(data) }
     }
 
@@ -84,6 +88,13 @@ final class CameraModel: ObservableObject {
         }
     }
 
+    private func buttonPressed() {
+        guard running, Date().timeIntervalSince(lastButtonPress) > 0.4 else { return } // Ignores switch bounce.
+        lastButtonPress = Date()
+        append("Camera button pressed")
+        buttonPresses += 1
+    }
+
     private func append(_ line: String) {
         log.append(Date().formatted(.dateTime.hour().minute().second()) + "  " + line)
         if log.count > 300 { log.removeFirst(log.count - 300) }
@@ -96,13 +107,16 @@ final class CameraModel: ObservableObject {
 /// Assembles and converts frames off the main thread.
 private final class Decoder: @unchecked Sendable {
     var onImage: ((CGImage) -> Void)?
+    var onButton: (() -> Void)?
     private let queue = DispatchQueue(label: "endoscope.decode", qos: .userInteractive)
     private var assembler = FrameAssembler()
 
     func append(_ data: Data) {
         queue.async { [self] in
+            let presses = assembler.buttonPresses
             // If several frames arrive at once, only the newest matters for a live view.
             if let frame = assembler.append(data).last, let image = ImageConversion.image(from: frame) { onImage?(image) }
+            if assembler.buttonPresses > presses { onButton?() }
         }
     }
 

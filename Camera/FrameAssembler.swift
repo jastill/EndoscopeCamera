@@ -20,6 +20,10 @@ struct FrameAssembler {
     /// Raw frame size. The header only carries the byte count, so other sizes are looked up from it.
     var rawSize = (width: 640, height: 480)
     private(set) var droppedFrames = 0
+    /// Presses of the button on the camera's cable. The camera marks them in header byte 7.
+    private(set) var buttonPresses = 0
+    private static let buttonFlag: UInt8 = 0x02
+    private var buttonDown = false
 
     private var buffer = Data()
     private var jpeg = Data()
@@ -55,6 +59,7 @@ struct FrameAssembler {
         let total = Self.rawHeaderLength + length
         guard buffer.count >= total else { return nil }
         let start = buffer.startIndex
+        noteButton(buffer[start + 7])
         let payload = buffer[(start + Self.rawHeaderLength)..<(start + total)]
         // The header start inside the pixels means bytes were lost and the next frame began early.
         // Only 7 bytes are compared because byte 7 changes with the camera's button.
@@ -69,6 +74,13 @@ struct FrameAssembler {
         return (.yuyv(pixels, width: size.width, height: size.height), ())
     }
 
+    /// Counts a press once, however many frames in a row carry the flag.
+    private mutating func noteButton(_ flags: UInt8) {
+        let down = flags & Self.buttonFlag != 0
+        if down && !buttonDown { buttonPresses += 1 }
+        buttonDown = down
+    }
+
     private func size(forPayload length: Int) -> (width: Int, height: Int)? {
         if rawSize.width * rawSize.height * 2 == length { return rawSize }
         return [(320, 240), (640, 480), (1280, 720), (1280, 960), (1920, 1080)]
@@ -80,6 +92,7 @@ struct FrameAssembler {
         guard total >= 12 else { return resync() }
         guard buffer.count >= total else { return nil }
         let start = buffer.startIndex
+        noteButton(b[7])
         var finished: CameraFrame?
         if jpegFrameID != b[5] {
             if jpeg.starts(with: [0xFF, 0xD8]), jpeg.range(of: Data([0xFF, 0xD9])) != nil {

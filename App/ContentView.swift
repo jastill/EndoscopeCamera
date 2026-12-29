@@ -13,6 +13,7 @@ struct ContentView: View {
         }
         .background(.black)
         .preferredColorScheme(.dark)
+        .onChange(of: camera.buttonPresses) { takePicture() }
         .sheet(isPresented: $showingPhotos) { PhotosView() }
         .alert("Something went wrong", isPresented: Binding(get: { library.errorMessage != nil },
                                                           set: { if !$0 { library.errorMessage = nil } })) {
